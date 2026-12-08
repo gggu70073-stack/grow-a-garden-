@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Grow Garden 7.0</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{margin:0;overflow:hidden;background:#8bd8ff;font-family:Arial,sans-serif;touch-action:none}
+canvas{display:block}
+button{background:#24743e;color:#fff;border:2px solid #b7e9a7;border-radius:11px;padding:9px;font-size:13px;font-weight:bold}
+button:disabled{opacity:.45}
+#hud{position:absolute;top:calc(6px + env(safe-area-inset-top,0px));left:12px;pointer-events:none;font-weight:900;font-size:21px;color:#ffe45c;line-height:1.25;text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000}
+#hud div{color:#fff;font-size:17px}
+#hud #weather{font-size:12px;max-width:210px;line-height:1.3}
+#tps{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;gap:8px}
+.tp{border:2px solid #ffffff88;border-radius:4px;padding:5px 13px;font-size:16px;letter-spacing:1px;text-shadow:-1.5px -1.5px 0 #0008,1.5px 1.5px 0 #0008}
+#tpS{background:#1e9bf0}#tpG{background:#8a4f2b;border-top:6px solid #5ab13a}#tpL{background:#e11d2a}
+#rtop{position:absolute;right:8px;top:calc(8px + env(safe-area-inset-top,0px));display:flex;gap:4px}
+.rb{width:34px;height:34px;padding:0;border-radius:50%;font-size:14px;background:#0008;border:2px solid #fff8}
+#joy{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:12px;width:105px;height:105px;border-radius:50%;border:3px solid #ffffffaa;background:#ffffff44;touch-action:none}
+#stick{position:absolute;left:28px;top:28px;width:44px;height:44px;border-radius:50%;background:#fff;border:3px solid #438b4b}
+#jump{position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:84px;height:84px;border-radius:50%;padding:0;background:#1d4a38bb;border:4px solid #ffffff55;display:flex;align-items:center;justify-content:center}
+#act{position:absolute;right:16px;top:50%;transform:translateY(-50%);display:none;text-align:center}
+#actL{color:#fff;font-weight:900;font-size:17px;text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000}
+#interact{background:none;border:none;font-size:54px;padding:0;line-height:1;filter:drop-shadow(0 2px 4px #000a)}
+#toolbar{position:absolute;bottom:calc(7px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:flex;gap:4px;background:#17442dcc;padding:5px;border-radius:12px;max-width:43%;overflow-x:auto}
+.slot{min-width:45px;height:49px;border-radius:9px;background:#397044;font-size:19px;padding:2px}
+.slot small{display:block;font-size:10px}
+.slot.active{background:#d3a52b;border-color:#fff}
+#message{position:absolute;top:calc(52px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:#16472e;color:#fff;padding:8px 12px;border-radius:12px;display:none;white-space:nowrap;font-size:13px;z-index:5}
+#shop{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(560px,94vw);max-height:84vh;display:none;flex-direction:column;background:#16472e;color:#fff;border:3px solid #b5e8a4;border-radius:16px;z-index:6;overflow:hidden}
+#shead{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;background:#0f3322}
+#shead h3{margin:0;font-size:16px}
+#close{padding:3px 10px;background:#a33d3d}
+#sub{font-size:11px;opacity:.85;padding:0 12px;min-height:4px}
+#items{overflow:auto;padding:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:7px}
+.item{background:#28683c;border-radius:10px;padding:7px;text-align:center;font-size:11px;display:flex;flex-direction:column;gap:3px;align-items:center}
+.item .ic{font-size:30px;line-height:1}
+.item b{font-size:12px}
+.item button{padding:5px 8px;font-size:11px;width:100%;margin-top:auto}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4}
+#rotate{display:none;position:absolute;inset:0;background:#173d2e;color:#fff;z-index:20;align-items:center;justify-content:center;text-align:center;font-size:20px;font-weight:bold}
+@media(orientation:portrait){#rotate{display:flex}}
+</style>
+</head>
+<body>
+<div id="flash"></div>
+<div id="rotate"><div>📱 لف الهاتف للوضع الأفقي<br><br><button id="flip">🔄 قلب الشاشة</button><div id="flipMsg" style="font-size:14px;margin-top:10px"></div></div></div>
+<div id="hud">💰 <span id="money">100</span><div>🎒 <span id="bag">0</span></div><div id="weather">☀️ الطقس صافٍ</div></div>
+<div id="tps"><button class="tp" id="tpS">SEEDS</button><button class="tp" id="tpG">GARDEN</button><button class="tp" id="tpL">SELL</button></div>
+<div id="rtop"><button class="rb" id="tpT">🛠️</button><button class="rb" id="tpP">🐾</button><button class="rb" id="inventoryBtn">🎒</button><button class="rb" id="flip2">🔄</button><button class="rb" id="zin">➕</button><button class="rb" id="zout">➖</button><button class="rb" id="snd">🔊</button></div>
+<div id="message"></div>
+<div id="joy"><div id="stick"></div></div>
+<div id="act"><div id="actL"></div><button id="interact">✋</button></div>
+<button id="jump"><svg viewBox="0 0 24 24" width="46" height="46"><path d="M12 3l9 10h-6v8H9v-8H3z" fill="#fff"/></svg></button>
+<div id="toolbar"></div>
+<div id="shop"><div id="shead"><h3 id="shopTitle"></h3><button id="close">✖</button></div><div id="sub"></div><div id="items"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script>
+const $=i=>document.getElementById(i);
+
+// ===== البيانات =====
+const S=[["جزر","🥕",50,30,22,0xff8525,"root",6],
+["بطاطس","🥔",80,35,32,0xc89b5a,"root",6],
+["طماطم","🍅",120,40,26,0xe52b25,"bush",5],
+["ذرة","🌽",200,45,38,0xf5d142,"bush",5],
+["فراولة","🍓",300,50,50,0xed2550,"bush",4],
+["عنب","🍇",450,55,65,0x7a3fb0,"bush",4],
+["بطيخ","🍉",650,60,90,0xe84a5f,"bush",3],
+["تفاح","🍎",800,70,70,0xe52b25,"tree",3],
+["كمثرى","🍐",1100,78,90,0xb5d84a,"tree",3],
+["برتقال","🍊",1500,85,110,0xff941e,"tree",3],
+["كيوي","🥝",1900,92,130,0x8bb043,"tree",2],
+["ليمون","🍋",2500,100,150,0xe5df28,"tree",2],
+["أناناس","🍍",3200,110,175,0xe8b830,"palm",2],
+["مانجو","🥭",4000,120,200,0xf0a126,"tree",2],
+["شمام","🍈",5000,130,280,0xa8d35a,"tree",1],
+["موز","🍌",6000,140,300,0xf4df37,"banana",2],
+["أفوكادو","🥑",7500,150,400,0x4a7a2e,"tree",1],
+["كرز","🍒",9000,160,420,0xc91e40,"tree",1],
+["خوخ","🍑",13000,180,560,0xffa18c,"tree",1],
+["جوز الهند","🥥",20000,200,850,0x9b6333,"palm",1],
+["تمر","🌴",30000,220,1150,0x8b4a1a,"palm",1],
+["فاكهة ذهبية","🌟",50000,260,1800,0xffd700,"gold",1]]
+ .map(a=>({name:a[0],icon:a[1],price:a[2],time:a[3],value:a[4],fruit:a[5],type:a[6],max:a[7]}));
+const T=[["سقاية","💧",150,.15],["بخاخ","🧴",250,.22],["سماد","🧪",350,.30],["معزز","⚡",550,.38],["سماد عضوي","🍂",750,.45],["سقاية ذهبية","🚿",900,.55],["منشط","🌿",1300,.62],["ضوء الشمس","☀️",1800,.70],["مطر صناعي","🌧️",2600,.78],["جرعة سحرية","🔮",3800,.85],["كريستال","💎",5500,.92],["إكسير","⚗️",8000,.97],["تاج النمو","👑",12000,1]]
+ .map(a=>({name:a[0],icon:a[1],price:a[2],rate:a[3]}));
+const P=[["كلب","🐶",800,.05,0xc8884a],["قطة","🐱",1500,.08,0xe0e0e0],["سلحفاة","🐢",1200,.06,0x5aa05a],["فرخ","🐥",2000,.07,0xffd84a],["ضفدع","🐸",2500,.08,0x4fbf4f],["أرنب","🐰",3000,.10,0xffffff],["هامستر","🐹",3500,.10,0xe8b878],["بطريق","🐧",5000,.12,0x2a2a3a],["ثعلب","🦊",6000,.15,0xe8742a],["باندا","🐼",8000,.15,0xf2f2f2],["قرد","🐵",10000,.18,0x8a5a32],["ذئب","🐺",14000,.22,0x8a8f99],["تنين","🐲",25000,.30,0x3ac26a],["يونيكورن","🦄",40000,.40,0xf4b6e8]]
+ .map(a=>({name:a[0],icon:a[1],price:a[2],bonus:a[3],color:a[4]}));
+
+const st={money:100,seeds:{"جزر":3},tools:{},crops:{},pets:[],stock:{},restock:0,sel:0,tool:-1};
+
+// ===== العالم =====
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x91d8ff);
+scene.fog=new THREE.Fog(0x91d8ff,40,120);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,200);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.shadowMap.enabled=true;
+document.body.appendChild(renderer.domElement);
+
+const mc={};
+const M=c=>mc[c]||(mc[c]=new THREE.MeshStandardMaterial({color:c,roughness:.85}));
+const box=(w,h,d,c)=>new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x668344,.75));
+const sunL=new THREE.DirectionalLight(0xffefc5,1.05);
+sunL.position.set(-15,25,-15);
+sunL.castShadow=true;
+sunL.shadow.mapSize.set(1024,1024);
+Object.assign(sunL.shadow.camera,{left:-25,right:25,top:25,bottom:-25});
+scene.add(sunL);
+
+const sun=new THREE.Mesh(new THREE.SphereGeometry(2.1,24,20),new THREE.MeshBasicMaterial({color:0xffe9a0,fog:false}));
+sun.position.set(-18,22,-25);
+scene.add(sun);
+
+const mkTex=(c1,c2,n,rep)=>{
+ const c=document.createElement("canvas");c.width=c.height=128;
+ const x=c.getContext("2d");x.fillStyle=c1;x.fillRect(0,0,128,128);x.fillStyle=c2;
+ const q=128/n;for(let i=0;i<n;i++)for(let j=0;j<n;j++){x.beginPath();x.arc(i*q+q/2,j*q+q/2,q*.34,0,7);x.fill()}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);return t;
+};
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(140,140),new THREE.MeshStandardMaterial({map:mkTex("#4aa93a","#62c64d",4,70),roughness:1}));
+ground.rotation.x=-Math.PI/2;ground.position.set(0,-.12,10);ground.receiveShadow=true;scene.add(ground);
+
+// أحواض التربة
+const bedM=new THREE.MeshStandardMaterial({map:mkTex("#8b5a33","#7a4b28",4,7),roughness:1});
+[-5,5].forEach(cx=>{
+ const b=new THREE.Mesh(new THREE.BoxGeometry(7,.2,14),bedM);b.position.set(cx,-.02,-1);b.receiveShadow=true;scene.add(b);
+ [[0,-7,7.3,.3],[0,7,7.3,.3],[-3.5,0,.3,14],[3.5,0,.3,14]].forEach(a=>{const r=box(a[2],.3,a[3],0x5a3a1c);r.position.set(cx+a[0],.05,-1+a[1]);scene.add(r)});
+});
+
+// السياج
+function fl(ax,az,bx,bz){
+ const L=Math.hypot(bx-ax,bz-az),n=Math.ceil(L/1.4);
+ for(let i=0;i<=n;i++){const p=box(.14,1,.14,0x7a4a24);p.position.set(ax+(bx-ax)*i/n,.5,az+(bz-az)*i/n);p.castShadow=true;scene.add(p)}
+ [.4,.8].forEach(y=>{const r=box(L,.1,.1,0x95602f);r.position.set((ax+bx)/2,y,(az+bz)/2);r.rotation.y=-Math.atan2(bz-az,bx-ax);scene.add(r)});
+}
+fl(-9.6,-9,9.6,-9);fl(-9.6,-9,-9.6,7.2);fl(9.6,-9,9.6,7.2);fl(-9.6,7.2,-1.6,7.2);fl(1.6,7.2,9.6,7.2);
+const road=box(3.2,.04,8,0xcdb07a);road.position.set(0,-.05,8.8);scene.add(road);
+const plaza=box(26,.04,4,0xcdb07a);plaza.position.set(0,-.05,12.6);scene.add(plaza);
+
+// أكشاك المتاجر
+function stripeTex(c){
+ const k=document.createElement("canvas");k.width=64;k.height=8;const x=k.getContext("2d");
+ x.fillStyle="#fff";x.fillRect(0,0,64,8);x.fillStyle=c;for(let i=0;i<4;i++)x.fillRect(i*16,0,8,8);
+ const t=new THREE.CanvasTexture(k);t.wrapS=THREE.RepeatWrapping;t.repeat.set(2,1);t.magFilter=THREE.NearestFilter;return t;
+}
+function signTex(t){
+ const c=document.createElement("canvas");c.width=512;c.height=128;const x=c.getContext("2d");
+ x.fillStyle="#6b4226";x.fillRect(0,0,512,128);x.strokeStyle="#c89a5a";x.lineWidth=8;x.strokeRect(4,4,504,120);
+ x.fillStyle="#fff";x.font="bold 62px Arial";x.textAlign="center";x.fillText(t,256,86);
+ return new THREE.CanvasTexture(c);
+}
+function makeShop(x,z,name,col){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const cn=parseInt(col.slice(1),16);
+ [[-1.5,-1],[1.5,-1],[-1.5,1],[1.5,1]].forEach(a=>{const p=box(.14,2.3,.14,0x6b4226);p.position.set(a[0],1.15,a[1]);p.castShadow=true;g.add(p)});
+ const ct=box(3.2,.9,.8,0x7a4a2a);ct.position.set(0,.45,-1);ct.castShadow=true;g.add(ct);
+ const tp=box(3.3,.08,.9,0xa8743d);tp.position.set(0,.93,-1);g.add(tp);
+ const aw=new THREE.Mesh(new THREE.BoxGeometry(3.8,.1,2.8),new THREE.MeshStandardMaterial({map:stripeTex(col),roughness:.9}));
+ aw.position.set(0,2.4,-.1);aw.rotation.x=-.18;aw.castShadow=true;g.add(aw);
+ const bk=box(3.2,1.6,.1,0x8a5a32);bk.position.set(0,1.2,1.05);g.add(bk);
+ const v=new THREE.Mesh(new THREE.CapsuleGeometry(.25,.5,4,8),M(cn));v.position.set(0,1.1,.3);g.add(v);
+ const vh=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),M(0xffc995));vh.position.set(0,1.75,.3);g.add(vh);
+ const h1=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.05,12),M(0x8a6a3a));h1.position.set(0,1.93,.3);g.add(h1);
+ const h2=new THREE.Mesh(new THREE.CylinderGeometry(.18,.2,.18,12),M(0x8a6a3a));h2.position.set(0,2.02,.3);g.add(h2);
+ const sg=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.55),new THREE.MeshBasicMaterial({map:signTex(name)}));
+ sg.position.set(0,2.85,-1.45);sg.rotation.y=Math.PI;g.add(sg);
+ return g;
+}
+const seedShop=makeShop(-7.5,14.5,"SEEDS","#1e9bf0");
+const sellShop=makeShop(-2.5,14.5,"SELL","#e11d2a");
+const toolShop=makeShop(2.5,14.5,"TOOLS","#2fa84f");
+const petShop=makeShop(7.5,14.5,"PETS","#9b59d0");
+
+// تزيين
+function deco(x,z,s){
+ const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);
+ const t=new THREE.Mesh(new THREE.CylinderGeometry(.15,.22,1.2,8),M(0x80502a));t.position.y=.6;t.castShadow=true;
+ const c=new THREE.Mesh(new THREE.ConeGeometry(1,2.2,8),M(0x2f8a44));c.position.y=2.1;c.castShadow=true;
+ g.add(t,c);scene.add(g);
+}
+[[-14,-6],[14,-7],[-15,4],[15,2],[-13,-15],[13,-15],[-18,12],[18,11],[0,-16],[-22,0],[22,0],[-26,-10],[26,-10]].forEach(a=>deco(a[0],a[1],.9+Math.random()*.5));
+for(let i=0;i<90;i++){
+ const x=(Math.random()-.5)*60,z=-25+Math.random()*55;
+ if(Math.abs(x)<10.5&&z>-10&&z<8.2||Math.abs(x)<14&&z>10&&z<18)continue;
+ const f=new THREE.Mesh(new THREE.SphereGeometry(.09,6,6),M([0xff6b8a,0xffd23f,0xffffff,0xb48bff][i%4]));
+ f.position.set(x,.05,z);scene.add(f);
+}
+
+// المطر
+const rp=new Float32Array(300*3);
+for(let i=0;i<300;i++){rp[i*3]=(Math.random()-.5)*24;rp[i*3+1]=Math.random()*14;rp[i*3+2]=(Math.random()-.5)*24}
+const rg=new THREE.BufferGeometry();
+rg.setAttribute("position",new THREE.BufferAttribute(rp,3));
+const rain=new THREE.Points(rg,new THREE.PointsMaterial({color:0xaed6ff,size:.14}));
+rain.visible=false;rain.frustumCulled=false;scene.add(rain);
+
+// البركان
+const volc=new THREE.Group();volc.position.set(0,0,45);scene.add(volc);
+const vc=new THREE.Mesh(new THREE.ConeGeometry(11,13,20),M(0x5a4636));vc.position.y=6.5;volc.add(vc);
+const lava=new THREE.Mesh(new THREE.CircleGeometry(2.4,16),new THREE.MeshBasicMaterial({color:0x553322}));
+lava.rotation.x=-Math.PI/2;lava.position.y=13.1;volc.add(lava);
+const vl=new THREE.PointLight(0xff5a1a,0,60);vl.position.set(0,16,45);scene.add(vl);
+const bp=new Float32Array(270),bv=new Float32Array(270);
+const bg=new THREE.BufferGeometry();bg.setAttribute("position",new THREE.BufferAttribute(bp,3));
+const bombs=new THREE.Points(bg,new THREE.PointsMaterial({color:0xff7a1a,size:.9}));
+bombs.visible=false;bombs.frustumCulled=false;volc.add(bombs);
+function resetBomb(i){bp[i*3]=0;bp[i*3+1]=13;bp[i*3+2]=0;const a=Math.random()*6.28,q=3+Math.random()*5;bv[i*3]=Math.cos(a)*q;bv[i*3+1]=10+Math.random()*10;bv[i*3+2]=Math.sin(a)*q}
+for(let i=0;i<90;i++)resetBomb(i);
+
+// اللاعب
+const player=new THREE.Group();scene.add(player);
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(.32,.72,5,10),M(0x2878d8));
+body.position.y=.85;body.castShadow=true;player.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.27,16,12),M(0xffc995));
+head.position.y=1.48;player.add(head);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(.28,12,8,0,Math.PI*2,0,Math.PI/2),M(0x38251e));
+hair.position.y=1.63;player.add(hair);
+const hand=new THREE.Group();hand.position.set(.4,1.05,.3);player.add(hand);
+const heldSeed=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),M(0x38aa35));
+hand.add(heldSeed);
+const held=()=>{heldSeed.material=M(S[st.sel].fruit)};
+
+// الحيوانات الأليفة
+const petMeshes=[];
+function spawnPet(i){
+ const d=P[i],g=new THREE.Group();
+ const b=new THREE.Mesh(new THREE.SphereGeometry(.28,12,10),M(d.color));
+ b.scale.set(1,.8,1.3);b.position.y=.3;b.castShadow=true;g.add(b);
+ const h=new THREE.Mesh(new THREE.SphereGeometry(.18,12,10),M(d.color));
+ h.position.set(0,.5,.3);g.add(h);
+ [-1,1].forEach(s=>{
+  const e=box(.07,.18,.05,d.color);e.position.set(s*.1,.7,.3);g.add(e);
+  const y=new THREE.Mesh(new THREE.SphereGeometry(.03,6,6),M(0x111111));
+  y.position.set(s*.07,.54,.46);g.add(y);
+ });
+ const t=new THREE.Mesh(new THREE.SphereGeometry(.09,8,8),M(d.color));
+ t.position.set(0,.35,-.38);g.add(t);
+ g.position.set(player.position.x+1,0,player.position.z-1.5);
+ scene.add(g);petMeshes.push({g});
+}
+function petsFollow(){
+ const n=petMeshes.length,t=performance.now()*.008,mv=vel.length()>.3;
+ petMeshes.forEach((m,k)=>{
+  const g=m.g,off=((k%4)-1.5)*1.1,bk=1.8+Math.floor(k/4)*1.3;
+  const tx=player.position.x+Math.sin(yaw)*bk-Math.cos(yaw)*off;
+  const tz=player.position.z-Math.cos(yaw)*bk-Math.sin(yaw)*off;
+  g.position.x+=(tx-g.position.x)*.05;
+  g.position.z+=(tz-g.position.z)*.05;
+  g.position.y=mv?Math.abs(Math.sin(t+k))*.12:0;
+  g.rotation.y=Math.atan2(player.position.x-g.position.x,player.position.z-g.position.z);
+ });
+}
+
+// ===== النباتات =====
+let wx="";
+const GOLD=new THREE.MeshStandardMaterial({color:0xffd23a,emissive:0xaa7000,metalness:.7,roughness:.3});
+const LAVA=new THREE.MeshStandardMaterial({color:0x2a1410,emissive:0xff4a10,roughness:.6});
+const sph=(r,c,x,y,z,a=1,b=1,d=1)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,10,8),M(c));m.position.set(x,y,z);m.scale.set(a,b,d);return m};
+const cyl=(r1,r2,h,c,x,y,z)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,8),M(c));m.position.set(x,y,z);return m};
+const cone=(r,h,c,x,y,z)=>{const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,8),M(c));m.position.set(x,y,z);return m};
+const K={"جزر":"carrot","بطاطس":"potato","طماطم":"tomato","ذرة":"corn","فراولة":"straw","عنب":"grape","بطيخ":"melon","شمام":"melon","أناناس":"pine","موز":"banana","جوز الهند":"palm","تمر":"palm"};
+const SHP={"كمثرى":[.14,1,1.35,1],"ليمون":[.13,1.3,.9,.9],"مانجو":[.16,1,1.3,.9],"أفوكادو":[.15,1,1.35,1],"كيوي":[.12,1.2,1,1],"كرز":[.1,1,1,1],"برتقال":[.2,1,1,1],"تمر":[.07,1,1.6,1]};
+const fm=(s,x,y,z)=>{const a=SHP[s.name]||[.17,1,1,1];return sph(a[0],s.fruit,x,y,z,a[1],a[2],a[3])};
+function build(s){
+ const g=new THREE.Group(),fr=[],k=K[s.name]||"tree",c=s.fruit,L=0x2f9e44;
+ g.userData.f=fr;
+ const F=m=>{m.userData.m0=m.material;m.userData.s0=m.scale.clone();fr.push(m);g.add(m)};
+ if(k==="carrot"){
+  for(let i=0;i<5;i++){const l=cone(.05,.55,L,0,.5,0);l.rotation.set((i%2?1:-1)*.35,i*1.3,(i-2)*.12);g.add(l)}
+  const r=cone(.14,.6,c,0,.2,0);r.rotation.x=Math.PI;g.add(r);
+ }else if(k==="potato"){
+  [[0,.3,0],[.2,.22,.1],[-.2,.22,-.1]].forEach(p=>g.add(sph(.25,L,p[0],p[1],p[2],1,.7,1)));
+  [[.28,.08,.25],[-.28,.08,.2],[0,.08,-.32]].forEach(p=>F(sph(.13,c,p[0],p[1],p[2],1.2,.8,1)));
+ }else if(k==="tomato"){
+  g.add(cyl(.03,.03,1.1,0x8a6a3a,0,.55,0));
+  [[0,.5],[.2,.8],[-.2,.95],[0,1.15]].forEach(p=>g.add(sph(.28,L,p[0],p[1],0)));
+  [[.3,.55],[-.3,.75],[.25,.95],[-.15,1.2],[.1,.4],[0,.85]].forEach((p,i)=>F(sph(.11,c,p[0],p[1],i%2?.22:-.22)));
+ }else if(k==="corn"){
+  g.add(cyl(.07,.09,1.6,L,0,.8,0));
+  for(let i=0;i<4;i++){const l=box(.55,.03,.14,L);l.position.set(Math.cos(i*1.6)*.28,.5+i*.3,Math.sin(i*1.6)*.28);l.rotation.y=-i*1.6;l.rotation.z=.4;g.add(l)}
+  [[.14,1],[-.14,.75]].forEach(p=>{const m=new THREE.Mesh(new THREE.CapsuleGeometry(.07,.3,3,6),M(c));m.position.set(p[0],p[1],0);F(m)});
+ }else if(k==="straw"){
+  [[0,.2,0],[.25,.15,.1],[-.25,.15,-.1]].forEach(p=>g.add(sph(.28,L,p[0],p[1],p[2],1,.55,1)));
+  [[.25,.12,.28],[-.3,.1,.1],[0,.12,-.3],[.3,.1,-.1],[-.1,.1,.32]].forEach(p=>{const m=cone(.08,.17,c,p[0],p[1],p[2]);m.rotation.x=Math.PI;F(m)});
+ }else if(k==="grape"){
+  [-.5,.5].forEach(x=>g.add(cyl(.05,.05,1.5,0x80502a,x,.75,0)));
+  const bar=box(1.3,.06,.06,0x80502a);bar.position.set(0,1.5,0);g.add(bar);
+  for(let i=0;i<6;i++)g.add(sph(.25,L,-.5+i*.2,1.45,0,1,.6,1));
+  [-.35,0,.35].forEach(x=>{for(let j=0;j<5;j++)F(sph(.08,c,x+(j%2?.05:-.05),1.25-j*.09,j%2?.05:-.05))});
+ }else if(k==="melon"){
+  [[.4,.1,.2],[-.4,.1,-.2],[.1,.1,-.45]].forEach(p=>g.add(sph(.28,L,p[0],p[1],p[2],1,.25,1)));
+  F(sph(.34,s.name==="بطيخ"?0x2e8b3a:0xa8d35a,0,.3,0,1.2,1,1.4));
+ }else if(k==="pine"){
+  for(let i=0;i<7;i++){const l=cone(.1,.7,0x3a9a44,Math.cos(i*.9)*.25,.35,Math.sin(i*.9)*.25);l.rotation.set(Math.sin(i*.9)*.7,0,-Math.cos(i*.9)*.7);g.add(l)}
+  F(sph(.24,c,0,.5,0,1,1.4,1));
+  for(let i=0;i<5;i++){const l=cone(.04,.3,0x3a9a44,Math.cos(i*1.25)*.07,1,Math.sin(i*1.25)*.07);l.rotation.set(Math.sin(i*1.25)*.3,0,-Math.cos(i*1.25)*.3);g.add(l)}
+ }else if(k==="banana"){
+  g.add(cyl(.12,.18,1.5,0x6aa84f,0,.75,0));
+  for(let i=0;i<4;i++){const p=new THREE.Group();p.position.y=1.5;p.rotation.y=i*1.57;const l=box(1.2,.04,.45,L);l.position.x=.6;l.rotation.z=-.4;p.add(l);g.add(p)}
+  for(let i=0;i<7;i++){const m=new THREE.Mesh(new THREE.CapsuleGeometry(.06,.3,3,6),M(c));m.position.set(.22+(i%3)*.08,1.15-(i%2)*.08,(i-3)*.07);m.rotation.z=.4;F(m)}
+ }else if(k==="palm"){
+  const t=cyl(.12,.2,2.6,0x8a6a40,.15,1.3,0);t.rotation.z=-.12;g.add(t);
+  for(let i=0;i<7;i++){const p=new THREE.Group();p.position.set(.3,2.6,0);p.rotation.y=i*.9;const f=box(1.5,.05,.28,0x2f9e55);f.position.x=.7;f.rotation.z=-.3;p.add(f);g.add(p)}
+  for(let i=0;i<5;i++)F(fm(s,.3+Math.cos(i*1.3)*.22,2.4,Math.sin(i*1.3)*.22));
+ }else{
+  g.add(cyl(.12,.2,1.3,0x80502a,0,.65,0));
+  [[0,1.7,0,1],[.5,1.45,.2,.7],[-.5,1.5,-.2,.7],[0,2.2,0,.6]].forEach(p=>g.add(sph(.8*p[3],s.type==="gold"?0x9bdb35:0x2f8a44,p[0],p[1],p[2])));
+  for(let i=0;i<10;i++){const a=i*2.4,r=.6+(i%3)*.15;F(fm(s,Math.cos(a)*r,1.45+(i%4)*.25,Math.sin(a)*r))}
+ }
+ return g;
+}
+const plants=[];
+function skin(p){
+ const m=wx==="sun"?GOLD:wx==="volcano"?LAVA:null,k=wx==="sun"?1.4:1;
+ p.crop.userData.f.forEach(f=>{f.material=m||f.userData.m0;f.scale.copy(f.userData.s0).multiplyScalar(k)});
+}
+function look(p){
+ const pr=Math.min(1,p.elapsed/p.time);
+ p.crop.scale.setScalar(p.ripe||p.regrow?1:.1+.9*pr);
+ p.crop.userData.f.forEach(m=>m.visible=p.ripe);p.mark.visible=p.ripe;skin(p);
+}
+function addPlant(x,z,s){
+ const g=new THREE.Group();g.position.set(x,.1,z);scene.add(g);
+ const mk=new THREE.Mesh(new THREE.OctahedronGeometry(.16),new THREE.MeshBasicMaterial({color:0xffee55}));
+ mk.position.y=3.3;mk.visible=false;g.add(mk);
+ const p={group:g,x,z,seed:s,time:s.time,elapsed:0,ripe:false,regrow:false,zap:false,mark:mk,crop:build(s)};
+ g.add(p.crop);look(p);plants.push(p);return p;
+}
+function ripen(p,quiet){
+ p.elapsed=p.time;p.ripe=true;look(p);
+ if(!quiet)say("🌟 نضجت "+p.seed.name+"! اقترب واحصدها");
+}
+const inBed=(x,z)=>Math.abs(x)>1.7&&Math.abs(x)<8.3&&z>-7.8&&z<5.8;
+const canPlant=(x,z)=>inBed(x,z)&&plants.length<80&&!plants.some(p=>Math.hypot(p.x-x,p.z-z)<.85);
+
+// ===== الحفظ =====
+function save(){
+ try{localStorage.setItem("gg8",JSON.stringify({st,at:Date.now(),pos:[player.position.x,player.position.z],
+  plants:plants.map(p=>({s:S.indexOf(p.seed),x:p.x,z:p.z,e:p.elapsed,r:p.ripe,g:p.regrow,k:p.zap}))}))}catch(e){}
+}
+function restockNow(){
+ S.forEach((s,i)=>{st.stock[s.name]=Math.random()<Math.max(.1,1.1-i*.05)?s.max:0});
+ st.stock["جزر"]=6;
+ st.restock=Date.now()+60000;
+}
+try{
+ const d=JSON.parse(localStorage.getItem("gg8"));
+ if(d&&d.st){
+  Object.assign(st,d.st);
+  const off=Math.max(0,(Date.now()-(d.at||Date.now()))/1000);
+  (d.plants||[]).forEach(v=>{
+   const s=S[v.s];if(!s)return;
+   const p=addPlant(v.x,v.z,s);
+   p.regrow=!!v.g;p.time=s.time*(p.regrow?.5:1);p.zap=!!v.k;
+   p.elapsed=(v.e||0)+(v.r?0:off);
+   if(v.r||p.elapsed>=p.time)ripen(p,true);else look(p);
+  });
+  if(d.pos){player.position.x=+d.pos[0]||0;player.position.z=+d.pos[1]||0}
+  setTimeout(()=>say("💾 تم استرجاع تقدمك"),600);
+ }
+}catch(e){}
+if(!st.restock||Date.now()>=st.restock)restockNow();
+if(!S[st.sel])st.sel=0;
+
+// ===== واجهة =====
+let msgT;
+function say(t){
+ const el=$("message");el.textContent=t;el.style.display="block";
+ clearTimeout(msgT);msgT=setTimeout(()=>el.style.display="none",2200);
+}
+const bagCount=()=>Object.values(st.crops).reduce((a,c)=>a+c.n,0);
+function upd(){
+ $("money").textContent=Math.floor(st.money);
+ $("bag").textContent=bagCount();
+ bar();save();
+}
+function slot(ic,n,on,f){
+ const e=document.createElement("button");
+ e.className="slot"+(on?" active":"");
+ e.innerHTML=ic+(n?"<small>"+n+"</small>":"");
+ e.onclick=f;$("toolbar").append(e);
+}
+function bar(){
+ $("toolbar").innerHTML="";
+ S.forEach((s,i)=>{const n=st.seeds[s.name]||0;if(n>0)slot(s.icon,n,st.tool===-1&&st.sel===i,()=>{st.sel=i;st.tool=-1;held();bar()})});
+ T.forEach((t,i)=>{const n=st.tools[t.name]||0;if(n>0)slot(t.icon,n,st.tool===i,()=>{st.tool=i;bar();say("اختر نباتاً لاستخدام "+t.name)})});
+ slot("⛏️","",st.tool===-2,()=>{st.tool=-2;bar();say("اختر نباتاً لاقتلاعه")});
+}
+
+// ===== الزراعة =====
+function harvest(p){
+ const s=p.seed,n=["tree","palm","gold"].includes(s.type)?5:3,r=Math.random();
+ let m=r<.03?5:r<.15?2:1,tag=m===5?"🌈 ":m===2?"✨ ":"";
+ const w=wx==="sun"?3:wx==="volcano"?4:1;
+ if(p.zap&&m<5){m=5;tag="⚡ "}
+ if(w>m){m=w;tag=wx==="sun"?"☀️ ":"🌋 "}
+ const c=st.crops[s.name]||(st.crops[s.name]={n:0,v:0});
+ c.n+=n;c.v+=n*s.value*m;p.zap=false;
+ if(s.type==="root"){scene.remove(p.group);plants.splice(plants.indexOf(p),1)}
+ else{p.regrow=true;p.time=s.time*.5;p.ripe=false;p.elapsed=0;look(p)}
+ say(tag+"جمعت "+n+" "+s.name+(m>1?" (×"+m+")":""));
+ upd();
+}
+function useTool(p){
+ const t=T[st.tool];
+ if(!(st.tools[t.name]>0)){say("لا تملك هذه الأداة");st.tool=-1;bar();return}
+ st.tools[t.name]--;
+ p.elapsed+=p.time*t.rate;
+ if(p.elapsed>=p.time)ripen(p);else{look(p);say("💧 تم تسريع النمو")}
+ if(!(st.tools[t.name]>0))st.tool=-1;
+ upd();
+}
+function dig(p){scene.remove(p.group);plants.splice(plants.indexOf(p),1);say("⛏️ اقتلعت "+p.seed.name);upd()}
+function act(p){
+ if(st.tool===-2)return dig(p);
+ if(p.ripe)return harvest(p);
+ if(st.tool>=0)return useTool(p);
+ say("⏳ لم ينضج بعد");
+}
+function plantAt(x,z){
+ const s=S[st.sel];
+ if(!(st.seeds[s.name]>0))return say("❌ لا تملك بذور "+s.name+" — اشترِ من المتجر");
+ if(!inBed(x,z))return say("ازرع فوق التربة البنية");
+ if(!canPlant(x,z))return say("المكان مزدحم، ابتعد قليلاً");
+ st.seeds[s.name]--;addPlant(x,z,s);say("🌱 زرعت "+s.name);upd();
+}
+
+// ===== المتاجر =====
+const panel=$("shop"),items=$("items");
+let cur="";
+function card(ic,t,sub,btn,fn,dis){
+ const r=document.createElement("div");r.className="item";
+ r.innerHTML="<div class=ic>"+ic+"</div><b>"+t+"</b><span>"+sub+"</span>";
+ if(btn){const b=document.createElement("button");b.textContent=btn;b.disabled=!!dis;b.onclick=()=>{const m0=st.money;fn();if(st.money!==m0)play(cur==="sell"?"sell":"buy")};r.append(b)}
+ items.append(r);
+}
+function openStore(type){
+ const y=items.scrollTop;
+ cur=type;panel.style.display="flex";items.innerHTML="";$("sub").textContent="";
+ if(type==="seeds"){
+  $("shopTitle").textContent="🌱 متجر البذور";
+  S.forEach((s,i)=>{
+   const k=st.stock[s.name]||0;
+   card(s.icon,s.name,s.price+"💰 | متوفر "+k,k?"شراء":"نفد",()=>{
+    if(st.money<s.price)return say("عملاتك غير كافية");
+    if(!(st.stock[s.name]>0))return;
+    st.money-=s.price;st.stock[s.name]--;
+    st.seeds[s.name]=(st.seeds[s.name]||0)+1;
+    st.sel=i;st.tool=-1;held();upd();openStore("seeds");
+    say("اشتريت بذرة "+s.name);
+   },!k);
+  });
+ }
+ if(type==="tools"){
+  $("shopTitle").textContent="🛠️ متجر الأدوات";
+  T.forEach(t=>card(t.icon,t.name,t.price+"💰 | تسرّع "+Math.round(t.rate*100)+"%","شراء",()=>{
+   if(st.money<t.price)return say("عملاتك غير كافية");
+   st.money-=t.price;st.tools[t.name]=(st.tools[t.name]||0)+1;
+   upd();say("اشتريت "+t.name);
+  }));
+ }
+ if(type==="sell"){
+  $("shopTitle").textContent="💰 بيع المحاصيل";
+  const names=Object.keys(st.crops).filter(n=>st.crops[n].n>0);
+  const sell=list=>{let tot=0;list.forEach(n=>{tot+=st.crops[n].v;st.crops[n]={n:0,v:0}});st.money+=tot;upd();say("💰 بعت بـ "+Math.floor(tot));openStore("sell")};
+  if(names.length>1)card("💰","كل المحاصيل","بيع الكل","بيع الكل",()=>sell(names));
+  names.forEach(n=>{const c=st.crops[n],s=S.find(x=>x.name===n);card(s.icon,n,"× "+c.n+" = "+Math.floor(c.v)+"💰","بيع",()=>sell([n]))});
+  if(!names.length)items.innerHTML="<p style='grid-column:1/-1;text-align:center'>لا يوجد محصول في حقيبتك</p>";
+ }
+ if(type==="pets"){
+  $("shopTitle").textContent="🐾 متجر الحيوانات";
+  $("sub").textContent="الحيوانات تتبعك وتسرّع نمو كل النباتات";
+  P.forEach((p,i)=>{
+   const own=st.pets.includes(i);
+   card(p.icon,p.name,p.price+"💰 | نمو +"+Math.round(p.bonus*100)+"%",own?"تملكه":"شراء",()=>{
+    if(st.pets.includes(i))return;
+    if(st.money<p.price)return say("عملاتك غير كافية");
+    st.money-=p.price;st.pets.push(i);spawnPet(i);
+    upd();openStore("pets");say("🐾 تبنّيت "+p.name+"!");
+   },own);
+  });
+ }
+ if(type==="inventory"){
+  $("shopTitle").textContent="🎒 المخزون";
+  let any=false;
+  S.forEach(s=>{const n=st.seeds[s.name]||0;if(n>0){any=true;card(s.icon,s.name,"بذور × "+n)}});
+  S.forEach(s=>{const c=st.crops[s.name];if(c&&c.n>0){any=true;card(s.icon,s.name,"محصول × "+c.n)}});
+  T.forEach(t=>{const n=st.tools[t.name]||0;if(n>0){any=true;card(t.icon,t.name,"أداة × "+n)}});
+  st.pets.forEach(i=>{any=true;card(P[i].icon,P[i].name,"نمو +"+Math.round(P[i].bonus*100)+"%")});
+  if(!any)items.innerHTML="<p style='grid-column:1/-1;text-align:center'>المخزون فارغ</p>";
+ }
+ items.scrollTop=y;
+}
+function closeStore(){panel.style.display="none";cur=""}
+$("close").onclick=closeStore;
+$("inventoryBtn").onclick=()=>openStore("inventory");
+
+setInterval(()=>{
+ if(Date.now()>=st.restock){restockNow();save();if(cur==="seeds")openStore("seeds");else say("🔄 تم تجديد المتجر")}
+ if(cur==="seeds")$("sub").textContent="تجديد المخزون خلال "+Math.max(0,Math.ceil((st.restock-Date.now())/1000))+" ثانية";
+},1000);
+
+const SH=[{g:seedShop,type:"seeds"},{g:sellShop,type:"sell"},{g:toolShop,type:"tools"},{g:petShop,type:"pets"}];
+function nearShop(){
+ let b=null,d=Infinity;
+ for(const v of SH){const n=Math.hypot(v.g.position.x-player.position.x,v.g.position.z-player.position.z);if(n<d){d=n;b=v}}
+ return d<3.8?b:null;
+}
+function nearPlant(){
+ let b=null,d=1.7;
+ for(const p of plants){const n=Math.hypot(p.x-player.position.x,p.z-player.position.z);if(n<d){d=n;b=p}}
+ return b;
+}
+function spot(){const a=player.rotation.y;return{x:player.position.x+Math.sin(a)*1.1,z:player.position.z+Math.cos(a)*1.1}}
+const SHOPL={seeds:"متجر البذور",sell:"بيع المحاصيل",tools:"متجر الأدوات",pets:"متجر الحيوانات"};
+const actBox=$("act"),actL=$("actL");let hintTxt="";
+function updHint(){
+ let t="";
+ if(!cur){
+  const sh=nearShop();
+  if(sh)t=SHOPL[sh.type];
+  else{
+   const p=nearPlant();
+   if(p)t=st.tool===-2?"اقلع":p.ripe?"احصد":st.tool>=0?"استخدم":"";
+   else{const q=spot();if(st.tool===-1&&canPlant(q.x,q.z))t="ازرع"}
+  }
+ }
+ if(t===hintTxt)return;
+ hintTxt=t;actBox.style.display=t?"block":"none";actL.textContent=t;
+}
+function marks(){
+ const t=performance.now()*.004;
+ for(const p of plants)if(p.mark.visible){p.mark.rotation.y=t*2;p.mark.position.y=3.3+Math.sin(t*2)*.12}
+}
+$("interact").onclick=()=>{
+ if(cur)return;
+ const sh=nearShop();if(sh)return openStore(sh.type);
+ const p=nearPlant();if(p)return act(p);
+ const q=spot();plantAt(q.x,q.z);
+};
+
+// انتقال سريع وقلب الشاشة
+const POS={seeds:[-7.5,12.2],sell:[-2.5,12.2],tools:[2.5,12.2],pets:[7.5,12.2],garden:[0,3]};
+function tp(k){
+ player.position.x=POS[k][0];player.position.z=POS[k][1];player.rotation.y=0;
+ vel.set(0,0,0);yaw=0;camera.position.set(POS[k][0],3,POS[k][1]-7);
+}
+$("tpS").onclick=()=>tp("seeds");$("tpG").onclick=()=>tp("garden");$("tpL").onclick=()=>tp("sell");
+$("tpT").onclick=()=>tp("tools");$("tpP").onclick=()=>tp("pets");
+async function flip(){
+ try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();await screen.orientation.lock("landscape")}
+ catch(e){$("flipMsg").textContent="لف الهاتف يدويًا للوضع الأفقي"}
+}
+$("flip").onclick=flip;$("flip2").onclick=flip;
+
+// ===== التحكم =====
+const joy=$("joy"),stick=$("stick");
+let jx=0,jy=0,joyId=null;
+function moveJoy(e){
+ const r=joy.getBoundingClientRect();
+ let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
+ const l=Math.hypot(x,y);
+ if(l>34){x=x/l*34;y=y/l*34}
+ jx=x/34;jy=y/34;
+ stick.style.left=28+x+"px";stick.style.top=28+y+"px";
+}
+function stopJoy(){joyId=null;jx=jy=0;stick.style.left="28px";stick.style.top="28px"}
+joy.addEventListener("pointerdown",e=>{joyId=e.pointerId;joy.setPointerCapture(e.pointerId);moveJoy(e)});
+joy.addEventListener("pointermove",e=>{if(e.pointerId===joyId)moveJoy(e)});
+joy.addEventListener("pointerup",stopJoy);
+joy.addEventListener("pointercancel",stopJoy);
+
+let jumpV=0,jumpY=0,onGround=true;
+$("jump").addEventListener("pointerdown",()=>{if(onGround){jumpV=6.5;onGround=false;jumpY=0}});
+
+let camDist=st.cam||7;
+const zoom=d=>{camDist=THREE.MathUtils.clamp(camDist+d,3,14);st.cam=camDist;save()};
+$("zin").onclick=()=>zoom(-1.5);
+$("zout").onclick=()=>zoom(1.5);
+addEventListener("wheel",e=>zoom(e.deltaY>0?1:-1));
+let yaw=0,pitch=.28,camId=null,lastX=0,lastY=0,downX=0,downY=0;
+const cv=renderer.domElement;
+cv.addEventListener("pointerdown",e=>{
+ downX=e.clientX;downY=e.clientY;
+ if(e.clientX>innerWidth*.28&&camId===null){camId=e.pointerId;lastX=e.clientX;lastY=e.clientY}
+});
+window.addEventListener("pointermove",e=>{
+ if(e.pointerId!==camId)return;
+ yaw+=(e.clientX-lastX)*.005;
+ pitch=THREE.MathUtils.clamp(pitch+(e.clientY-lastY)*.003,.08,.8);
+ lastX=e.clientX;lastY=e.clientY;
+});
+const endCam=e=>{if(e.pointerId===camId)camId=null};
+window.addEventListener("pointercancel",endCam);
+
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2(),gpl=new THREE.Plane(new THREE.Vector3(0,1,0),0),pt=new THREE.Vector3();
+cv.addEventListener("pointerup",e=>{
+ endCam(e);
+ if(cur||Math.hypot(e.clientX-downX,e.clientY-downY)>12)return;
+ ptr.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);
+ ray.setFromCamera(ptr,camera);
+ if(!ray.ray.intersectPlane(gpl,pt))return;
+ if(Math.hypot(pt.x-player.position.x,pt.z-player.position.z)>5)return say("اقترب أكثر");
+ const p=plants.find(q=>Math.hypot(q.x-pt.x,q.z-pt.z)<.7);
+ if(p)act(p);else if(st.tool===-1)plantAt(pt.x,pt.z);
+});
+
+// ===== الطقس =====
+const WX={rain:["🌧️ مطر: النمو ×2",0x7d97aa],sun:["☀️ شمس حارقة: المحصول ×3 والفاكهة ذهبية",0x9fe3ff],storm:["⛈️ عاصفة برق: البرق يُنضج النباتات ويرفع قيمتها ×5",0x46505e],volcano:["🌋 ثوران بركان: المحصول ×4",0x9a4a32]};
+let wxLeft=0,nextWx=40+Math.random()*40,boltT=0;
+const bolt=new THREE.Mesh(new THREE.BoxGeometry(.18,30,.18),new THREE.MeshBasicMaterial({color:0xfff7a8}));
+bolt.visible=false;scene.add(bolt);
+function flash(){
+ const f=$("flash");f.style.transition="none";f.style.opacity=.85;
+ setTimeout(()=>{f.style.transition="opacity .5s";f.style.opacity=0},40);
+}
+function strike(){
+ flash();
+ const c=plants.filter(p=>!p.ripe),p=c[Math.floor(Math.random()*c.length)];
+ if(p){bolt.position.set(p.x,15,p.z);bolt.visible=true;setTimeout(()=>{bolt.visible=false},160);p.zap=true;ripen(p,true);say("⚡ صعقت البرقة نباتاً وأنضجته!")}
+}
+function setWx(t){
+ wx=t;const c=t?WX[t][1]:0x91d8ff;
+ scene.background.set(c);scene.fog.color.set(c);
+ rain.visible=t==="rain"||t==="storm";
+ sun.visible=!t||t==="sun";
+ sunL.intensity=t==="sun"?1.7:t==="storm"?.5:1.05;
+ vl.intensity=t==="volcano"?2.5:0;bombs.visible=t==="volcano";
+ lava.material.color.set(t==="volcano"?0xff5a1a:0x553322);
+ $("weather").textContent=t?WX[t][0]:"☀️ الطقس صافٍ";
+ plants.forEach(skin);
+ say(t?WX[t][0]:"عاد الطقس صافيًا");
+}
+
+// ===== الحلقة الرئيسية =====
+const vel=new THREE.Vector3(),clock=new THREE.Clock();
+let saveT=0;
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.04);
+
+ const fw=-jy,sd=jx;
+ // يمين الشاشة = (-cos, -sin) والأمام = (-sin, cos)
+ const des=new THREE.Vector3(-fw*Math.sin(yaw)-sd*Math.cos(yaw),0,fw*Math.cos(yaw)-sd*Math.sin(yaw));
+ if(des.length()>1)des.normalize();
+ des.multiplyScalar(4.5);
+ vel.lerp(des,Math.min(1,dt*6));
+ player.position.x=THREE.MathUtils.clamp(player.position.x+vel.x*dt,-24,24);
+ player.position.z=THREE.MathUtils.clamp(player.position.z+vel.z*dt,-14,12.5);
+ if(vel.length()>.1)player.rotation.y=Math.atan2(vel.x,vel.z);
+
+ if(!onGround){
+  jumpV-=14*dt;jumpY+=jumpV*dt;
+  if(jumpY<=0){jumpY=0;jumpV=0;onGround=true}
+ }
+ player.position.y=jumpY;
+ body.position.y=.85+(onGround?Math.sin(performance.now()*.012)*.025:0);
+
+ // الطقس
+ if(wx){wxLeft-=dt;if(wxLeft<=0)setWx("")}
+ else{nextWx-=dt;if(nextWx<=0){setWx(["rain","sun","storm","volcano"][Math.floor(Math.random()*4)]);wxLeft=40;nextWx=60+Math.random()*70}}
+ if(wx==="storm"){boltT-=dt;if(boltT<=0){boltT=2+Math.random()*3;strike()}}
+ if(rain.visible){
+  for(let i=0;i<300;i++){rp[i*3+1]-=16*dt;if(rp[i*3+1]<0)rp[i*3+1]=14}
+  rg.attributes.position.needsUpdate=true;rain.position.set(player.position.x,0,player.position.z);
+ }
+ if(wx==="volcano"){
+  for(let i=0;i<90;i++){bv[i*3+1]-=9*dt;bp[i*3]+=bv[i*3]*dt;bp[i*3+1]+=bv[i*3+1]*dt;bp[i*3+2]+=bv[i*3+2]*dt;if(bp[i*3+1]<2)resetBomb(i)}
+  bg.attributes.position.needsUpdate=true;vl.intensity=2+Math.random();
+ }
+
+ // النمو
+ const gm=(wx==="rain"?2:wx==="storm"?1.5:1)*(1+st.pets.reduce((a,i)=>a+P[i].bonus,0));
+ for(const p of plants){
+  if(p.ripe)continue;
+  p.elapsed+=dt*gm;
+  if(p.elapsed>=p.time)ripen(p);else if(!p.regrow)p.crop.scale.setScalar(.1+.9*p.elapsed/p.time);
+ }
+
+ // الكاميرا
+ petsFollow();updHint();marks();
+ const D=camDist;
+ camera.position.lerp(new THREE.Vector3(
+  player.position.x+Math.sin(yaw)*D*Math.cos(pitch),
+  player.position.y+2+Math.sin(pitch)*D,
+  player.position.z-Math.cos(yaw)*D*Math.cos(pitch)),.12);
+ camera.lookAt(player.position.x,player.position.y+1,player.position.z);
+
+ saveT+=dt;
+ if(saveT>2){saveT=0;save()}
+ renderer.render(scene,camera);
+}
+
+document.body.addEventListener("pointerdown",async()=>{
+ try{
+  if(!document.fullscreenElement)await document.documentElement.requestFullscreen();
+  if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock("landscape");
+ }catch(e){}
+},{once:true});
+addEventListener("resize",()=>{
+ camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+
+// ===== الصوت =====
+// ضع مسارات ملفاتك هنا (مثال: "music.mp3") والباقي جاهز
+const SND={music:"music.mp3",plant:"",harvest:"",buy:"",sell:""};
+const bgm=new Audio();bgm.loop=true;bgm.volume=.5;
+if(SND.music)bgm.src=SND.music;
+let started=false;
+function play(n){
+ if(st.mute||!SND[n])return;
+ try{const a=new Audio(SND[n]);a.volume=.7;a.play().catch(()=>{})}catch(e){}
+}
+function applyMute(){
+ bgm.muted=!!st.mute;
+ $("snd").textContent=st.mute?"🔇":"🔊";
+ if(st.mute)stopMusic();else if(started)startMusic();
+}
+$("snd").onclick=()=>{started=true;st.mute=!st.mute;applyMute();save()};
+["pointerup","touchend","click","keydown"].forEach(ev=>addEventListener(ev,()=>{started=true;startMusic()},{passive:true}));
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden)stopMusic();
+ else if(started)startMusic();
+});
+// لحن مدمج هادئ (يشتغل إذا ما وضعت ملف موسيقى في SND.music)
+let ac=null,mg=null,synthOn=false,beat=0,nextT=0,timer=null;
+const NOTE=n=>440*Math.pow(2,(n-69)/12);
+const CH=[[60,64,67],[57,60,64],[53,57,60],[55,59,62]];
+const MEL=[72,74,76,79,76,74,72,0, 69,72,74,76,74,72,69,0, 72,74,77,76,74,72,69,0, 74,76,79,81,79,76,74,0];
+function tone(f,t,d,type,v){
+ const o=ac.createOscillator(),g=ac.createGain();
+ o.type=type;o.frequency.value=f;
+ g.gain.setValueAtTime(0,t);
+ g.gain.linearRampToValueAtTime(v,t+.03);
+ g.gain.exponentialRampToValueAtTime(.0001,t+d);
+ o.connect(g);g.connect(mg);o.start(t);o.stop(t+d+.05);
+}
+function sched(){
+ const step=.33;
+ while(nextT<ac.currentTime+.6){
+  const s=beat%32,bar=Math.floor(s/8);
+  if(s%8===0)CH[bar].forEach(n=>tone(NOTE(n-12),nextT,step*7.5,"triangle",.05));
+  if(s%4===0)tone(NOTE(CH[bar][0]-24),nextT,step*3,"sine",.08);
+  if(MEL[s])tone(NOTE(MEL[s]),nextT,step*1.8,"sine",.09);
+  nextT+=step;beat++;
+ }
+}
+function startSynth(){
+ if(synthOn){if(ac&&ac.state==="suspended")ac.resume();return}
+ try{
+  if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();mg=ac.createGain();mg.gain.value=.5;mg.connect(ac.destination)}
+  if(ac.state==="suspended")ac.resume();
+  synthOn=true;nextT=ac.currentTime+.1;timer=setInterval(sched,200);
+ }catch(e){}
+}
+function stopSynth(){synthOn=false;clearInterval(timer);if(ac)ac.suspend()}
+let fileFailed=false;
+bgm.addEventListener("error",()=>{fileFailed=true;if(started)startMusic()});
+function startMusic(){
+ if(st.mute)return;
+ if(SND.music&&!fileFailed){
+  if(bgm.paused)bgm.play().catch(e=>{if(e&&e.name!=="NotAllowedError"){fileFailed=true;startSynth()}});
+ }else startSynth();
+}
+function stopMusic(){bgm.pause();stopSynth()}
+const _harvest=harvest;harvest=function(p){_harvest(p);play("harvest")};
+const _pa=plantAt;plantAt=function(x,z){const n=plants.length;_pa(x,z);if(plants.length>n)play("plant")};
+applyMute();
+
+addEventListener("pagehide",save);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)save()});
+st.pets.forEach(i=>spawnPet(i));held();upd();animate();
+</script>
+</body>
+</html>
